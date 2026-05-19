@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TSCM / LPR Simulator — The Economy of Hope</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --ink:       #1a1a1a;
+  --ink-2:     #4a4a4a;
+  --ink-3:     #8a8a8a;
+  --paper:     #f5f2ee;
+  --paper-2:   #ede9e3;
+  --paper-3:   #e2ddd6;
+  --red:       #c0392b;
+  --amber:     #d68910;
+  --green:     #1e8449;
+  --blue:      #1a5276;
+  --rule:      rgba(26,26,26,0.12);
+  --serif:     'DM Serif Display', Georgia, serif;
+  --mono:      'DM Mono', 'Courier New', monospace;
+  --sans:      'DM Sans', sans-serif;
+}
+
+body {
+  font-family: var(--sans);
+  background: var(--paper);
+  color: var(--ink);
+  min-height: 100vh;
+  padding: 0;
+}
+
+/* ── Header ── */
+.masthead {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 48px 40px 40px;
+  position: relative;
+  overflow: hidden;
+}
+.masthead::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent,
+    transparent 60px,
+    rgba(255,255,255,0.03) 60px,
+    rgba(255,255,255,0.03) 61px
+  );
+  pointer-events: none;
+}
+.masthead-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  position: relative;
+}
+.masthead-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: rgba(245,242,238,0.5);
+  margin-bottom: 14px;
+}
+.masthead h1 {
+  font-family: var(--serif);
+  font-size: clamp(28px, 5vw, 48px);
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--paper);
+  margin-bottom: 12px;
+}
+.masthead h1 em {
+  font-style: italic;
+  color: rgba(245,242,238,0.65);
+}
+.masthead-sub {
+  font-size: 14px;
+  color: rgba(245,242,238,0.55);
+  font-weight: 300;
+  max-width: 560px;
+  line-height: 1.7;
+}
+.formula-strip {
+  margin-top: 28px;
+  padding: 14px 20px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 4px;
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: rgba(245,242,238,0.8);
+  letter-spacing: 0.5px;
+}
+.formula-strip span { color: rgba(245,242,238,0.4); }
+
+/* ── Layout ── */
+.body-wrap {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 40px 24px 80px;
+}
+
+.two-col {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 720px) {
+  .two-col { grid-template-columns: 1fr; }
+}
+
+/* ── Panels ── */
+.panel {
+  background: white;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+}
+.panel-head {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--rule);
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.panel-head h2 {
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 400;
+  color: var(--ink);
+}
+.panel-head .badge {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.panel-body { padding: 20px; }
+
+/* ── Inputs ── */
+.field { margin-bottom: 18px; }
+.field:last-child { margin-bottom: 0; }
+.field label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.field-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+  letter-spacing: 0.3px;
+}
+.field-symbol {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-3);
+  background: var(--paper-2);
+  padding: 2px 6px;
+  border-radius: 2px;
+}
+.field input[type="number"] {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--paper-3);
+  border-radius: 2px;
+  font-family: var(--mono);
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--paper);
+  transition: border-color 0.15s, box-shadow 0.15s;
+  -moz-appearance: textfield;
+}
+.field input[type="number"]::-webkit-outer-spin-button,
+.field input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+.field input[type="number"]:focus {
+  outline: none;
+  border-color: var(--ink);
+  background: white;
+  box-shadow: 0 0 0 3px rgba(26,26,26,0.06);
+}
+
+.divider {
+  height: 1px;
+  background: var(--rule);
+  margin: 20px 0;
+}
+.section-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  margin-bottom: 14px;
+}
+
+/* ── KPI row ── */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+.kpi {
+  background: white;
+  padding: 18px 16px;
+  text-align: center;
+}
+.kpi-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  margin-bottom: 8px;
+}
+.kpi-value {
+  font-family: var(--serif);
+  font-size: 28px;
+  line-height: 1;
+  color: var(--ink);
+  transition: color 0.3s;
+}
+.kpi-sub {
+  font-size: 11px;
+  margin-top: 6px;
+  color: var(--ink-3);
+  font-weight: 500;
+  letter-spacing: 0.3px;
+}
+.kpi-value.red { color: var(--red); }
+.kpi-value.amber { color: var(--amber); }
+.kpi-value.green { color: var(--green); }
+
+/* ── Status banner ── */
+.status-banner {
+  padding: 12px 16px;
+  border-radius: 2px;
+  margin-bottom: 24px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  border-left: 4px solid;
+  transition: all 0.3s;
+}
+.status-banner.exploit { background: #fdf0ef; border-color: var(--red); color: var(--red); }
+.status-banner.moderate { background: #fef9f0; border-color: var(--amber); color: var(--amber); }
+.status-banner.healthy { background: #eef7f1; border-color: var(--green); color: var(--green); }
+
+/* ── Breakdown table ── */
+.breakdown {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin-bottom: 24px;
+}
+.breakdown tr { border-bottom: 1px solid var(--rule); }
+.breakdown tr:last-child { border-bottom: none; }
+.breakdown td {
+  padding: 9px 4px;
+  color: var(--ink-2);
+}
+.breakdown td:first-child { color: var(--ink-3); width: 46%; font-size: 12px; }
+.breakdown td:last-child {
+  text-align: right;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--ink);
+  font-weight: 500;
+}
+.breakdown tr.total td {
+  padding-top: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  border-top: 2px solid var(--ink);
+}
+.breakdown tr.total td:first-child { font-size: 13px; }
+
+/* ── Comparison ── */
+.compare-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+@media (max-width: 500px) { .compare-grid { grid-template-columns: 1fr; } }
+
+.model-card {
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.model-card-head {
+  padding: 10px 14px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--rule);
+}
+.model-card-head.current { background: var(--paper-2); color: var(--ink-2); }
+.model-card-head.proposed { background: var(--blue); color: white; }
+.model-card-body { padding: 14px; }
+.model-stat {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+.model-stat:last-child { margin-bottom: 0; }
+.model-stat-label { color: var(--ink-3); }
+.model-stat-value { font-family: var(--mono); font-size: 13px; color: var(--ink); font-weight: 500; }
+.model-stat-value.highlight { color: var(--blue); }
+
+/* ── Progress bar ── */
+.prog-wrap {
+  margin-top: 12px;
+}
+.prog-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--ink-3);
+  margin-bottom: 5px;
+  font-family: var(--mono);
+}
+.prog-track {
+  height: 8px;
+  background: var(--paper-2);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.prog-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.4s cubic-bezier(0.4,0,0.2,1);
+}
+.prog-fill.red-fill { background: var(--red); }
+.prog-fill.blue-fill { background: var(--blue); }
+
+/* ── Note box ── */
+.note-box {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  padding: 14px 16px;
+  font-size: 12px;
+  color: var(--ink-3);
+  line-height: 1.7;
+}
+.note-box strong { color: var(--ink-2); }
+
+/* ── Presets ── */
+.preset-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.preset-btn {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 6px 12px;
+  border: 1px solid var(--paper-3);
+  border-radius: 2px;
+  background: white;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: all 0.15s;
+  letter-spacing: 0.3px;
+}
+.preset-btn:hover { border-color: var(--ink); color: var(--ink); background: var(--paper); }
+.preset-btn.active { background: var(--ink); color: white; border-color: var(--ink); }
+
+/* ── Footer ── */
+.sim-footer {
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+  font-size: 11px;
+  color: var(--ink-3);
+  line-height: 1.8;
+  font-family: var(--mono);
+}
+</style>
+</head>
+<body>
+
+<div class="masthead">
+  <div class="masthead-inner">
+    <div class="masthead-label">Research Tool — TSCM / LPR Framework</div>
+    <h1>The Economy of Hope<br><em>Speculative Labour Simulator</em></h1>
+    <p class="masthead-sub">Quantifying uncompensated intellectual labour in open design competitions. Adjust parameters to test how structural extraction scales across different competition types, economies, and regulatory frameworks.</p>
+    <div class="formula-strip">
+      TSC = (N<span>total</span> − N<span>reward</span>) × H<span>avg</span> × W<span>hr</span> × α
+      &nbsp;&nbsp;|&nbsp;&nbsp;
+      LPR = TSC / Prize Budget
+    </div>
+  </div>
+</div>
+
+<div class="body-wrap">
+
+  <!-- Presets -->
+  <div class="preset-row" id="presetRow">
+    <button class="preset-btn" onclick="applyPreset('kadikoy')">Kadıköy 2025</button>
+    <button class="preset-btn" onclick="applyPreset('foreign')">Foreign Ministry 2025</button>
+    <button class="preset-btn" onclick="applyPreset('hopa')">Hopa 2025</button>
+    <button class="preset-btn" onclick="applyPreset('ibb')">IBB Hub 2023</button>
+    <button class="preset-btn" onclick="applyPreset('health')">Health Memorial 2021</button>
+    <button class="preset-btn" onclick="applyPreset('custom')">Custom</button>
+  </div>
+
+  <div class="two-col">
+
+    <!-- LEFT: Inputs -->
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Parameters</h2>
+        <span class="badge">Input Variables</span>
+      </div>
+      <div class="panel-body">
+
+        <div class="section-label">Competition Structure</div>
+
+        <div class="field">
+          <label>
+            <span class="field-name">Total Entries Submitted</span>
+            <span class="field-symbol">N<sub>total</sub></span>
+          </label>
+          <input type="number" id="n_total" value="138" min="2" step="1" oninput="onInput()">
+        </div>
+
+        <div class="field">
+          <label>
+            <span class="field-name">Entries Receiving Compensation</span>
+            <span class="field-symbol">N<sub>reward</sub></span>
+          </label>
+          <input type="number" id="n_reward" value="11" min="1" step="1" oninput="onInput()">
+        </div>
+
+        <div class="field">
+          <label>
+            <span class="field-name">Total Prize Budget (USD)</span>
+            <span class="field-symbol">P</span>
+          </label>
+          <input type="number" id="prize" value="101456" min="1000" step="1000" oninput="onInput()">
+        </div>
+
+        <div class="divider"></div>
+        <div class="section-label">Labour Cost Model</div>
+
+        <div class="field">
+          <label>
+            <span class="field-name">Avg. Hours per Entry</span>
+            <span class="field-symbol">H<sub>avg</sub></span>
+          </label>
+          <input type="number" id="hours" value="450" min="10" step="10" oninput="onInput()">
+        </div>
+
+        <div class="field">
+          <label>
+            <span class="field-name">Hourly Labour Rate (USD)</span>
+            <span class="field-symbol">W<sub>hr</sub></span>
+          </label>
+          <input type="number" id="rate" value="12.4" min="1" step="0.1" oninput="onInput()">
+        </div>
+
+        <div class="field">
+          <label>
+            <span class="field-name">Overhead Multiplier</span>
+            <span class="field-symbol">α</span>
+          </label>
+          <input type="number" id="alpha" value="1.5" min="1.0" max="3.0" step="0.1" oninput="onInput()">
+        </div>
+
+        <div class="divider"></div>
+        <div class="section-label">Threshold Payment Model (TPM)</div>
+
+        <div class="field">
+          <label>
+            <span class="field-name">Prize Redistribution Share (%)</span>
+            <span class="field-symbol">%P</span>
+          </label>
+          <input type="number" id="redist" value="40" min="1" max="99" step="1" oninput="onInput()">
+        </div>
+
+        <div class="field">
+          <label>
+            <span class="field-name">Qualification Pass Rate (%)</span>
+            <span class="field-symbol">%Q</span>
+          </label>
+          <input type="number" id="passrate" value="37" min="1" max="99" step="1" oninput="onInput()">
+        </div>
+
+      </div>
+    </div>
+
+    <!-- RIGHT: Results -->
+    <div>
+
+      <!-- KPIs -->
+      <div class="kpi-row">
+        <div class="kpi">
+          <div class="kpi-label">Total Speculative Cost</div>
+          <div class="kpi-value" id="out-tsc">—</div>
+          <div class="kpi-sub">USD</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Labour-to-Prize Ratio</div>
+          <div class="kpi-value" id="out-lpr">—</div>
+          <div class="kpi-sub" id="out-lpr-sub">LPR</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Sector Net ROI</div>
+          <div class="kpi-value" id="out-roi">—</div>
+          <div class="kpi-sub">on labour invested</div>
+        </div>
+      </div>
+
+      <!-- Status -->
+      <div class="status-banner" id="status-banner">—</div>
+
+      <!-- Panel: Breakdown -->
+      <div class="panel" style="margin-bottom: 20px;">
+        <div class="panel-head">
+          <h2>Cost Breakdown</h2>
+          <span class="badge">Status Quo</span>
+        </div>
+        <div class="panel-body">
+          <table class="breakdown">
+            <tr>
+              <td>Uncompensated entries</td>
+              <td id="bd-uncomp">—</td>
+            </tr>
+            <tr>
+              <td>Hours per entry (H<sub>avg</sub>)</td>
+              <td id="bd-hours">—</td>
+            </tr>
+            <tr>
+              <td>Hourly rate (W<sub>hr</sub>)</td>
+              <td id="bd-rate">—</td>
+            </tr>
+            <tr>
+              <td>Overhead multiplier (α)</td>
+              <td id="bd-alpha">—</td>
+            </tr>
+            <tr>
+              <td>Gross labour cost per entry</td>
+              <td id="bd-per-entry">—</td>
+            </tr>
+            <tr>
+              <td>Total Speculative Cost (TSC)</td>
+              <td id="bd-tsc">—</td>
+            </tr>
+            <tr>
+              <td>Total prize budget</td>
+              <td id="bd-prize">—</td>
+            </tr>
+            <tr class="total">
+              <td>Labour-to-Prize Ratio (LPR)</td>
+              <td id="bd-lpr">—</td>
+            </tr>
+          </table>
+
+          <div class="prog-wrap">
+            <div class="prog-label">
+              <span>Prize as % of TSC (compensated labour)</span>
+              <span id="prog-pct-label">—</span>
+            </div>
+            <div class="prog-track">
+              <div class="prog-fill red-fill" id="prog-status" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel: Model Comparison -->
+      <div class="panel" style="margin-bottom: 20px;">
+        <div class="panel-head">
+          <h2>Policy Comparison</h2>
+          <span class="badge">Status Quo vs. TPM</span>
+        </div>
+        <div class="panel-body">
+          <div class="compare-grid">
+            <div class="model-card">
+              <div class="model-card-head current">Winner-Take-All</div>
+              <div class="model-card-body">
+                <div class="model-stat">
+                  <span class="model-stat-label">Entries compensated</span>
+                  <span class="model-stat-value" id="cmp-a-n">—</span>
+                </div>
+                <div class="model-stat">
+                  <span class="model-stat-label">% uncompensated</span>
+                  <span class="model-stat-value" id="cmp-a-pct">—</span>
+                </div>
+                <div class="model-stat">
+                  <span class="model-stat-label">LPR</span>
+                  <span class="model-stat-value" id="cmp-a-lpr">—</span>
+                </div>
+                <div class="prog-wrap">
+                  <div class="prog-label"><span>Labour compensated</span><span id="cmp-a-bar-pct">—</span></div>
+                  <div class="prog-track"><div class="prog-fill red-fill" id="cmp-a-bar" style="width:0%"></div></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="model-card">
+              <div class="model-card-head proposed">Threshold Payment</div>
+              <div class="model-card-body">
+                <div class="model-stat">
+                  <span class="model-stat-label">Qualified entries</span>
+                  <span class="model-stat-value highlight" id="cmp-b-n">—</span>
+                </div>
+                <div class="model-stat">
+                  <span class="model-stat-label">Compensation / entry</span>
+                  <span class="model-stat-value highlight" id="cmp-b-per">—</span>
+                </div>
+                <div class="model-stat">
+                  <span class="model-stat-label">New LPR</span>
+                  <span class="model-stat-value highlight" id="cmp-b-lpr">—</span>
+                </div>
+                <div class="prog-wrap">
+                  <div class="prog-label"><span>Labour compensated</span><span id="cmp-b-bar-pct">—</span></div>
+                  <div class="prog-track"><div class="prog-fill blue-fill" id="cmp-b-bar" style="width:0%"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="note-box">
+            <strong>How the TPM works:</strong> A share of the prize pool (<em>Redistribution Share %</em>) is set aside as a compensation fund. Entries passing the qualification threshold (<em>Pass Rate %</em>) each receive an equal portion. The remaining prize pool is still awarded to placed entries. LPR improves because total compensation increases without raising construction cost proportionally.
+          </div>
+        </div>
+      </div>
+
+      <div class="sim-footer">
+        Formula: TSC = (N<sub>total</sub> − N<sub>reward</sub>) × H<sub>avg</sub> × W<sub>hr</sub> × α &nbsp;|&nbsp;
+        LPR = TSC / Prize Budget &nbsp;|&nbsp;
+        Source: Erdem, G. (forthcoming). "The Economy of Hope." Work, Employment and Society. &nbsp;|&nbsp;
+        Parameters based on TMMOB minimum tariff & RIBA Plan of Work (2020).
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+const PRESETS = {
+  kadikoy:  { n_total:138, n_reward:11,  prize:101456,  hours:450, rate:12.4, alpha:1.5, redist:40, passrate:37, label:'Kadıköy 2025' },
+  foreign:  { n_total:96,  n_reward:8,   prize:71540,   hours:450, rate:12.4, alpha:1.5, redist:40, passrate:37, label:'Foreign Ministry 2025' },
+  hopa:     { n_total:53,  n_reward:9,   prize:45542,   hours:450, rate:12.4, alpha:1.5, redist:40, passrate:37, label:'Hopa 2025' },
+  ibb:      { n_total:54,  n_reward:11,  prize:117543,  hours:450, rate:12.4, alpha:1.5, redist:40, passrate:37, label:'IBB Hub 2023' },
+  health:   { n_total:75,  n_reward:6,   prize:45348,   hours:450, rate:12.4, alpha:1.5, redist:40, passrate:37, label:'Health Memorial 2021' },
+  custom:   null,
+};
+
+let activePreset = 'kadikoy';
+
+function applyPreset(key) {
+  activePreset = key;
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  if (!PRESETS[key]) return;
+  const p = PRESETS[key];
+  document.getElementById('n_total').value  = p.n_total;
+  document.getElementById('n_reward').value = p.n_reward;
+  document.getElementById('prize').value    = p.prize;
+  document.getElementById('hours').value    = p.hours;
+  document.getElementById('rate').value     = p.rate;
+  document.getElementById('alpha').value    = p.alpha;
+  document.getElementById('redist').value   = p.redist;
+  document.getElementById('passrate').value = p.passrate;
+  calculate();
+}
+
+function onInput() {
+  activePreset = 'custom';
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector('.preset-btn:last-child').classList.add('active');
+  calculate();
+}
+
+function fmt(n, decimals = 0) {
+  return new Intl.NumberFormat('en-US', { maximumFractionDigits: decimals, minimumFractionDigits: decimals }).format(n);
+}
+function fmtUSD(n) { return '$' + fmt(Math.round(n)); }
+function pct(n)    { return fmt(n, 1) + '%'; }
+
+function calculate() {
+  const n_total  = parseFloat(document.getElementById('n_total').value)  || 0;
+  const n_reward = parseFloat(document.getElementById('n_reward').value) || 0;
+  const prize    = parseFloat(document.getElementById('prize').value)    || 0;
+  const hours    = parseFloat(document.getElementById('hours').value)    || 0;
+  const rate     = parseFloat(document.getElementById('rate').value)     || 0;
+  const alpha    = parseFloat(document.getElementById('alpha').value)    || 1;
+  const redistPct= parseFloat(document.getElementById('redist').value)   || 0;
+  const passPct  = parseFloat(document.getElementById('passrate').value) || 0;
+
+  // ── Core formula (corrected: only uncompensated entries) ──
+  const n_uncomp    = Math.max(0, n_total - n_reward);
+  const cost_per    = hours * rate * alpha;
+  const tsc         = n_uncomp * cost_per;
+  const lpr         = prize > 0 ? tsc / prize : 0;
+  const roi         = tsc > 0 ? ((prize - tsc) / tsc) * 100 : 0;
+  const comp_ratio  = tsc > 0 ? Math.min((prize / tsc) * 100, 100) : 0;
+
+  // ── TPM ──
+  const qualified      = Math.max(1, Math.round(n_total * passPct / 100));
+  const comp_pool      = prize * redistPct / 100;
+  const per_entry_tpm  = comp_pool / qualified;
+  const total_comp_tpm = prize;           // same budget, redistributed
+  const lpr_tpm        = tsc > 0 ? (tsc - comp_pool) / prize : 0;
+  const comp_ratio_tpm = tsc > 0 ? Math.min((total_comp_tpm / tsc) * 100, 100) : 0;
+
+  // ── KPIs ──
+  const lprEl  = document.getElementById('out-lpr');
+  const roiEl  = document.getElementById('out-roi');
+  document.getElementById('out-tsc').textContent = fmtUSD(tsc);
+  lprEl.textContent = fmt(lpr, 2);
+  roiEl.textContent = pct(roi);
+
+  lprEl.className = 'kpi-value ' + (lpr > 2 ? 'red' : lpr > 1 ? 'amber' : 'green');
+  roiEl.className = 'kpi-value ' + (roi < -50 ? 'red' : roi < 0 ? 'amber' : 'green');
+
+  // ── Status banner ──
+  const banner = document.getElementById('status-banner');
+  if (lpr > 2) {
+    banner.className = 'status-banner exploit';
+    banner.textContent = `⚑  Extreme speculative extraction — the sector expends ${fmt(lpr,2)}× the prize money in uncompensated labour.`;
+  } else if (lpr > 1) {
+    banner.className = 'status-banner moderate';
+    banner.textContent = `▲  Moderate imbalance — sector labour costs exceed prize budget by ${pct((lpr-1)*100)}.`;
+  } else {
+    banner.className = 'status-banner healthy';
+    banner.textContent = `✓  Prize budget covers more than sector labour cost — LPR within sustainable range.`;
+  }
+
+  // ── Breakdown ──
+  document.getElementById('bd-uncomp').textContent    = fmt(n_uncomp) + ' entries';
+  document.getElementById('bd-hours').textContent     = fmt(hours) + ' hrs';
+  document.getElementById('bd-rate').textContent      = fmtUSD(rate) + ' / hr';
+  document.getElementById('bd-alpha').textContent     = fmt(alpha, 1) + '×';
+  document.getElementById('bd-per-entry').textContent = fmtUSD(cost_per);
+  document.getElementById('bd-tsc').textContent       = fmtUSD(tsc);
+  document.getElementById('bd-prize').textContent     = fmtUSD(prize);
+  document.getElementById('bd-lpr').textContent       = fmt(lpr, 2) + '×';
+
+  const ppLabel = pct(comp_ratio);
+  document.getElementById('prog-pct-label').textContent = ppLabel;
+  document.getElementById('prog-status').style.width     = comp_ratio + '%';
+
+  // ── Model comparison ──
+  const uncompPct = n_total > 0 ? (n_uncomp / n_total) * 100 : 0;
+
+  document.getElementById('cmp-a-n').textContent       = fmt(n_reward) + ' of ' + fmt(n_total);
+  document.getElementById('cmp-a-pct').textContent     = pct(uncompPct);
+  document.getElementById('cmp-a-lpr').textContent     = fmt(lpr, 2) + '×';
+  document.getElementById('cmp-a-bar-pct').textContent = pct(comp_ratio);
+  document.getElementById('cmp-a-bar').style.width     = comp_ratio + '%';
+
+  document.getElementById('cmp-b-n').textContent       = fmt(qualified) + ' entries';
+  document.getElementById('cmp-b-per').textContent     = fmtUSD(per_entry_tpm);
+  document.getElementById('cmp-b-lpr').textContent     = fmt(Math.max(0, lpr_tpm), 2) + '×';
+  document.getElementById('cmp-b-bar-pct').textContent = pct(comp_ratio_tpm);
+  document.getElementById('cmp-b-bar').style.width     = Math.min(comp_ratio_tpm, 100) + '%';
+}
+
+// Init with Kadıköy preset
+window.addEventListener('DOMContentLoaded', () => {
+  document.querySelector('.preset-btn').classList.add('active');
+  calculate();
+});
+</script>
+</body>
+</html>
